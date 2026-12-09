@@ -12,6 +12,9 @@ permissions:
 
 jobs:
   ci:
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -56,4 +59,4 @@ jobs:
         with:
           fail_ci_if_error: true
           files: ./coverage.out
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
