@@ -40,6 +40,8 @@ dockers:
     - "--label=org.opencontainers.image.source={{.GitURL}}"
 release:
   github:
+    name: arvancloud-account-exporter
+    owner: fmotalleb
   name_template: "{{.Version}}"
   prerelease: auto
   mode: append
