@@ -137,18 +137,17 @@ func (a accountConfig) authorization() (string, error) {
 }
 
 type collectorSelection struct {
-	disableDefaults bool
-	overrides       map[string]bool
+	overrides map[string]bool
 }
 
 func (s collectorSelection) enabled(section collectorSection, account accountConfig) bool {
-	enabled := section.defaultEnabled && !s.disableDefaults
+	enabled := false
 	for _, overrides := range []map[string]bool{account.Collectors, s.overrides} {
 		for _, name := range collectorPrefixes(section.name) {
 			if value, ok := overrides[name]; ok {
 				// Group switches toggle summary sections. Optional sections need
 				// their own switch.
-				enabled = value && (name == section.name || section.defaultEnabled)
+				enabled = value && (name == section.name || section.enabledWithGroup)
 			}
 		}
 	}

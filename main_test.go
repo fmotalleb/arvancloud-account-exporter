@@ -37,7 +37,7 @@ func respond(status int, body string) *http.Response {
 func scrapeFixture(t *testing.T, accounts []accountConfig, selections map[string]bool, transport roundTripFunc, timeout string) string {
 	t.Helper()
 	exporter := newExporter(config{Accounts: accounts}, catalog(), collectorSelection{
-		disableDefaults: true, overrides: selections,
+		overrides: selections,
 	}, 4, time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	exporter.client.http.Transport = transport
 	recorder := httptest.NewRecorder()
@@ -48,6 +48,20 @@ func scrapeFixture(t *testing.T, accounts []accountConfig, selections map[string
 		t.Fatalf("scrape returned %d: %s", recorder.Code, recorder.Body)
 	}
 	return recorder.Body.String()
+}
+
+func TestScrapeRequiresOptIn(t *testing.T) {
+	account := accountConfig{
+		Name: fixtureAccount, APIKey: "fixture-prod", Detail: true, Regions: []string{"ir-thr-c2"},
+		IaaSV3Regions: []string{"ir-central1"}, Containers: []containerScope{{"ir-tbz-sh1", fixtureAccount}},
+	}
+	body := scrapeFixture(t, []accountConfig{account}, nil, func(r *http.Request) (*http.Response, error) {
+		t.Errorf("unselected collector requested %s", r.URL.Path)
+		return respond(http.StatusForbidden, ""), nil
+	}, "")
+	if strings.Contains(body, "arvancloud_") {
+		t.Fatalf("unexpected cloud metrics without opt-in: %s", body)
+	}
 }
 
 func TestProductScrape(t *testing.T) {
@@ -245,12 +259,11 @@ func TestKubernetesPagination(t *testing.T) {
 func TestSelection(t *testing.T) {
 	app := kingpin.New("fixture", "")
 	flags, names := addCollectorFlags(app, catalog())
-	disable := app.Flag("collector.disable-defaults", "").Bool()
-	_, err := app.Parse([]string{"--collector.disable-defaults", "--no-collector.cdn.security", "--collector.cdn.security.waf", "--collector.iaas.quota"})
+	_, err := app.Parse([]string{"--no-collector.cdn.security", "--collector.cdn.security.waf", "--collector.iaas.quota"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	selection := collectorSelection{disableDefaults: *disable, overrides: make(map[string]bool)}
+	selection := collectorSelection{overrides: make(map[string]bool)}
 	for _, flag := range flags {
 		if flag.set {
 			selection.overrides[flag.name] = *flag.value

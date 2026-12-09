@@ -36,8 +36,8 @@ func appendSections(groups ...[]collectorSection) []collectorSection {
 	return sections
 }
 
-func section(name string, defaultEnabled bool, operations ...operation) collectorSection {
-	return collectorSection{name: name, defaultEnabled: defaultEnabled, operations: operations}
+func section(name string, enabledWithGroup bool, operations ...operation) collectorSection {
+	return collectorSection{name: name, enabledWithGroup: enabledWithGroup, operations: operations}
 }
 
 func list(path, items, id, state string, mode pagination) listSource {

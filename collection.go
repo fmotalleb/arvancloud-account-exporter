@@ -27,9 +27,9 @@ const (
 )
 
 type collectorSection struct {
-	name           string
-	defaultEnabled bool
-	operations     []operation
+	name             string
+	enabledWithGroup bool
+	operations       []operation
 }
 
 type operation struct {

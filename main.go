@@ -47,7 +47,7 @@ func main() {
 	logflag.AddFlags(app, logConfig)
 	configPath := app.Flag("config.file", "Exporter account configuration file.").Default("arvancloud.yml").String()
 	telemetryPath := app.Flag("web.telemetry-path", "Path under which to expose metrics.").Default("/metrics").String()
-	disableDefaults := app.Flag("collector.disable-defaults", "Disable default collectors.").Bool()
+	app.Flag("collector.disable-defaults", "Accepted for compatibility. Collectors are disabled by default.").Bool()
 	concurrency := app.Flag("collector.max-concurrent-requests", "Maximum in-flight ArvanCloud API requests across scrapes.").Default("8").Int()
 	timeout := app.Flag("collector.timeout", "Maximum time spent collecting an individual scrape.").Default("10s").Duration()
 	sections := catalog()
@@ -60,7 +60,7 @@ func main() {
 		logger.Error("Loading configuration failed", "err", err)
 		os.Exit(1)
 	}
-	options := collectorSelection{disableDefaults: *disableDefaults, overrides: make(map[string]bool)}
+	options := collectorSelection{overrides: make(map[string]bool)}
 	for _, flag := range switches {
 		if flag.set {
 			options.overrides[flag.name] = *flag.value

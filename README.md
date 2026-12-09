@@ -33,13 +33,17 @@ Flags include `--help`, `--version`, `--log.level`, `--log.format`,
 
 ### Select collectors
 
+All ArvanCloud collectors are disabled by default. Enable collectors in each
+account's YAML or through CLI flags. A scrape with no enabled collectors
+serves exporter self-metrics and makes zero ArvanCloud API requests.
+
 - The account's `collectors` map accepts product, group, and section names.
-  A group or product switch enables its default sections or disables its
-  sections. An explicit section setting can override its enclosing group.
+  Enabling a product or group selects its summary sections. An explicit
+  section setting can override its enclosing group.
 - CLI switches apply to every account after YAML. Use
-  `--no-collector.cdn.security` to exclude the CDN security group, or
-  `--collector.disable-defaults --collector.iaas.quota` to reset built-in defaults
-  and explicitly enable quota collection. YAML selections still apply.
+  `--collector.iaas.quota` to enable quota collection or
+  `--no-collector.cdn.security` to disable the CDN security group.
+  `--collector.disable-defaults` is accepted for compatibility.
 - Set `detail: true` on an account to include resource and parent IDs on
   additional series. Higher-cost, feature-specific, and experimental sections
   can be selected individually. Run `--help` for the available names.
@@ -57,13 +61,13 @@ series is absent and the wallet collector reports failure.
 
 ## Coverage
 
-The collector names below use the product prefix in the first column. Optional
-sections require an explicit section switch. Inventory metrics include counts,
+The collector names below use the product prefix in the first column.
+Sections in the last column require their own switch. Inventory metrics include counts,
 reported state where available, and selected measurements. Account-wide counts
 come from collection APIs. Credentials, objects' contents, customer identities,
 raw events and logs, and mutation operations are excluded.
 
-| Product | Default sections | Optional sections |
+| Product | Sections enabled by product opt-in | Sections enabled individually |
 | --- | --- | --- |
 | `cdn` | `domains`, `dns`, `caching`, `load_balancing`, `page_rules`, `log_forwarders`, `metric_exporters`, `transport_proxy`, `response_transforms`, `reports`, `security.firewall`, `security.account_firewall`, `security.waf`, `security.ddos`, `security.rate_limiting`, `apps`, `tls`, `health_checks`, `lists` | `secondary_dns`, `plans`, `host_header_whitelist`, `acceleration`, `custom_pages`, `redirects`, `troubleshooting`, `attack_reports`, `aggregated_reports` |
 | `iaas` | `servers`, `availability_zones`, `dedicated_servers`, `floating_ips`, `images`, `networks`, `ports`, `quota`, `security_groups`, `firewalls`, `server_groups`, `snapshots`, `ssh_keys`, `subnets`, `tags`, `volumes`, `backups` | `databases`, `ip_advertising`, `plans`, `reports`, `traffic_packages` |

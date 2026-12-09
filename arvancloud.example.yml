@@ -7,11 +7,13 @@ accounts:
       - zone: ir-tbz-sh1
         namespace: production
     collectors:
+      iaas.quota: true
+      paas.quotas: true
       account.wallet: true
 
   - name: staging
     api_key_file: /run/secrets/arvancloud-staging
     detail: true
     collectors:
+      cdn: true
       cdn.security: false
-      iaas: false
