@@ -1,153 +1,113 @@
-# Go Repository Template
+# ArvanCloud account exporter
 
-[![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-%23E05735)](CHANGELOG.md)
-[![Go Reference](https://pkg.go.dev/badge/github.com/golang-templates/seed.svg)](https://pkg.go.dev/github.com/golang-templates/seed)
-[![go.mod](https://img.shields.io/github/go-mod/go-version/golang-templates/seed)](go.mod)
-[![LICENSE](https://img.shields.io/github/license/golang-templates/seed)](LICENSE)
-[![Go Report Card](https://goreportcard.com/badge/github.com/golang-templates/seed)](https://goreportcard.com/report/github.com/golang-templates/seed)
-[![Codecov](https://codecov.io/gh/golang-templates/seed/branch/main/graph/badge.svg)](https://codecov.io/gh/golang-templates/seed)
+A Prometheus exporter for [ArvanCloud](https://www.arvancloud.ir/en/dev/api).
+Each scrape collects the enabled sections for all configured accounts. Cloud
+series include the configured `account` label.
 
-⭐ `Star` this repository if you find it valuable and worth maintaining.
+## Run
 
-👁 `Watch` this repository to get notified about new releases, issues, etc.
+```sh
+go build -o arvancloud-account-exporter .
+./arvancloud-account-exporter --config.file=arvancloud.yml
+curl -fsS http://localhost:9817/metrics
+```
 
-## Description
+Copy [arvancloud.example.yml](arvancloud.example.yml) to `arvancloud.yml` and
+configure a machine-user key for each account. Use `api_key_file` for a mounted
+secret. Relative paths are resolved from the config file directory. Keys are
+read from their files on each scrape. You can also set `api_key` inline. Both
+accept the raw key or the `Apikey` prefix.
 
-This is a GitHub repository template for a Go application.
-You can use it:
+Grant read access for the sections the account enables. Configure `regions`
+for legacy IaaS operations such as quotas and regional AI buckets. Use
+`iaas_v3_regions` for v3 operations such as backup schedules and firewalls.
+The v3 host takes a region such as `ir-central1`. Legacy IaaS paths use
+codes such as `ir-thr-c2`. Configure explicit `containers` zone and namespace pairs for Cloud
+Container. The exporter skips operations with no configured scope.
 
-- to create a new repository with automation and environment setup,
-- as reference when improving automation for an existing repository.
+Use [prometheus.example.yml](prometheus.example.yml) as a starting point.
+Flags include `--help`, `--version`, `--log.level`, `--log.format`,
+`--web.listen-address` (default `:9817`), and `--web.telemetry-path` (default
+`/metrics`). Use `--web.config.file` for TLS and HTTP authentication with the
+[Prometheus exporter-toolkit format](https://github.com/prometheus/exporter-toolkit/blob/master/docs/web-configuration.md).
 
-It includes:
+### Select collectors
 
-- continuous integration via [GitHub Actions](https://github.com/features/actions),
-- build automation via [Make](https://www.gnu.org/software/make),
-- dependency management using [Go Modules](https://github.com/golang/go/wiki/Modules),
-- code formatting using [gofumpt](https://github.com/mvdan/gofumpt),
-- linting with [golangci-lint](https://github.com/golangci/golangci-lint),
-  [misspell](https://github.com/client9/misspell),
-  and [markdownlint-cli](https://github.com/igorshubovych/markdownlint-cli),
-- unit testing with
-  [race detector](https://blog.golang.org/race-detector),
-  code coverage [HTML report](https://blog.golang.org/cover)
-  and [Codecov report](https://codecov.io/),
-- releasing using [GoReleaser](https://github.com/goreleaser/goreleaser),
-- dependencies scanning and updating thanks to [Renovate](https://github.com/renovatebot/renovate), configured via the [Renovate GitHub App](https://github.com/apps/renovate),
-- security code analysis using [CodeQL Action](https://docs.github.com/en/github/finding-security-vulnerabilities-and-errors-in-your-code/about-code-scanning),
-  and [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck),
-- [Visual Studio Code](https://code.visualstudio.com) configuration with [Go](https://code.visualstudio.com/docs/languages/go) support.
+- The account's `collectors` map accepts product, group, and section names.
+  A group or product switch enables its default sections or disables its
+  sections. An explicit section setting can override its enclosing group.
+- CLI switches apply to every account after YAML. Use
+  `--no-collector.cdn.security` to exclude the CDN security group, or
+  `--collector.disable-defaults --collector.iaas.quota` to reset built-in defaults
+  and explicitly enable quota collection. YAML selections still apply.
+- Set `detail: true` on an account to include resource and parent IDs on
+  additional series. Higher-cost, feature-specific, and experimental sections
+  can be selected individually. Run `--help` for the available names.
 
-## Usage
+### Wallet
 
-1. Sign up on [Codecov](https://codecov.io/) and configure
-   [Codecov GitHub Application](https://github.com/apps/codecov).
-2. Click the `Use this template` button (alt. clone or download this repository).
-3. Replace all occurrences of `golang-templates/seed` to `your_org/repo_name` in all files.
-4. Replace all occurrences of `seed` to `repo_name` in [Dockerfile](Dockerfile).
-5. Follow [these](https://docs.codecov.com/docs/adding-the-codecov-token#github-actions)
-   instructions to add the `CODECOV_TOKEN` as a GitHub Actions secret.
-6. Update the following files:
-   - [CHANGELOG.md](CHANGELOG.md)
-   - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-   - [LICENSE](LICENSE)
-   - [README.md](README.md)
+Enable `account.wallet` for accounts whose keys can read financial data. The
+exporter reads the panel's `/resid/v1/wallets/me` and
+`/resid/v1/wallets/me/currency` endpoints and publishes
+`arvancloud_account_wallet_balance{account,currency}` using the amount returned
+by the API. The wallet is disabled by default. The endpoints are undocumented.
+Machine-user access, required permissions, and units still require a comparison
+with an authenticated ArvanCloud dashboard. If a request fails, the balance
+series is absent and the wallet collector reports failure.
 
-## Setup
+## Coverage
 
-Below you can find sample instructions on how to set up the development environment.
-Of course, you can use other tools like [GoLand](https://www.jetbrains.com/go/),
-[Vim](https://github.com/fatih/vim-go), [Emacs](https://github.com/dominikh/go-mode.el).
-However, take notice that the Visual Studio Go extension is
-[officially supported](https://blog.golang.org/vscode-go) by the Go team.
+The collector names below use the product prefix in the first column. Optional
+sections require an explicit section switch. Inventory metrics include counts,
+reported state where available, and selected measurements. Account-wide counts
+come from collection APIs. Credentials, objects' contents, customer identities,
+raw events and logs, and mutation operations are excluded.
 
-1. Install [Go](https://golang.org/doc/install).
-2. Install [Visual Studio Code](https://code.visualstudio.com/).
-3. Install [Go extension](https://code.visualstudio.com/docs/languages/go).
-4. Clone and open this repository.
-5. `F1` -> `Go: Install/Update Tools` -> (select all) -> OK.
+| Product | Default sections | Optional sections |
+| --- | --- | --- |
+| `cdn` | `domains`, `dns`, `caching`, `load_balancing`, `page_rules`, `log_forwarders`, `metric_exporters`, `transport_proxy`, `response_transforms`, `reports`, `security.firewall`, `security.account_firewall`, `security.waf`, `security.ddos`, `security.rate_limiting`, `apps`, `tls`, `health_checks`, `lists` | `secondary_dns`, `plans`, `host_header_whitelist`, `acceleration`, `custom_pages`, `redirects`, `troubleshooting`, `attack_reports`, `aggregated_reports` |
+| `iaas` | `servers`, `availability_zones`, `dedicated_servers`, `floating_ips`, `images`, `networks`, `ports`, `quota`, `security_groups`, `firewalls`, `server_groups`, `snapshots`, `ssh_keys`, `subnets`, `tags`, `volumes`, `backups` | `databases`, `ip_advertising`, `plans`, `reports`, `traffic_packages` |
+| `storage` | `buckets`, `access_points`, `antivirus`, `bucket_downloads`, `custom_domains`, `reports`, `replication`, `migrations` | `acceleration`, `objects`, `bucket_metrics` |
+| `paas` | `workloads`, `autoscaling`, `batch`, `networking`, `storage`, `quotas`, `coordination`, `rbac` | `config`, `events` |
+| `vod` | `channels`, `video`, `audio`, `files`, `profiles`, `tags`, `watermarks` | `audio_tracks`, `subtitles`, `domain`, `analytics`, `reports` |
+| `vads` | `channels`, `campaigns`, `ads` | `campaign_ads`, `transactions`, `domain`, `reports` |
+| `live` | `streams`, `watermarks`, `metrics` | `domain`, `analytics`, `reports` |
+| `aiaas` | `buckets`, `datasets`, `data_sources`, `endpoints`, `metrics`, `guardrails`, `knowledge_bases` | `models` |
+| `dbaas` | `datacenters`, `instances`, `clusters`, `backups` | `resources` |
+| `ec` | `functions`, `routes`, `deployments`, `reports` | `namespace`, `plans`, `applications`, `templates` |
+| `account` | | `wallet` |
 
-## Build
+Some API tags only expose content or credentials. For example, the Video
+Platform thumbnail section returns thumbnails, Object Storage's Users and
+Temp Users sections return credential material, and Edge Computing's Env
+Variables section returns variable values. The collector table covers the
+available monitoring surfaces. Cloud Container uses current Kubernetes list
+APIs for duplicate resource versions.
 
-### Terminal
+## Metrics and scrape health
 
-- `make` - execute the build pipeline.
-- `make help` - print help for the [Make targets](Makefile).
+- `arvancloud_<product>_resources` and
+  `arvancloud_<product>_resources_by_state` give inventory totals, including
+  zero on a successful empty inventory. Reported states outside the
+  recognized values are grouped as `unknown`. The `kind` label identifies
+  the resource and `dimension` identifies the state or measurement.
+- Specific gauges use units such as bytes, CPU cores, seconds, and Unix
+  timestamps. Cloud Container quota summaries show the largest reported quota
+  for each resource. This avoids adding overlapping quotas together.
+- Report gauges with a `kind` ending in `_1h` describe the previous hour.
+  Object Storage traffic and operations use the provider's default report
+  window. Reports with an unpublished unit use provider units when the unit
+  cannot be inferred from the measurement contract.
+- `arvancloud_scrape_collector_success{account,collector}` and
+  `arvancloud_scrape_collector_duration_seconds{account,collector}` describe
+  each attempted section. A denied, timed-out, malformed, or rate-limited
+  request marks its section failed. The exporter omits affected aggregates and
+  still returns successful results from other operations.
+- Collection is bounded by `--collector.timeout` (default `10s`) and the
+  Prometheus scrape timeout header when present.
+  `--collector.max-concurrent-requests` (default `8`) limits outbound
+  concurrency across accounts and overlapping scrapes.
 
-### Visual Studio Code
-
-`F1` → `Tasks: Run Build Task (Ctrl+Shift+B or ⇧⌘B)` to execute the build pipeline.
-
-## Release
-
-The release workflow is triggered each time a tag with `v` prefix is pushed.
-
-_CAUTION_: Make sure to understand the consequences before you bump the major version.
-More info: [Go Wiki](https://github.com/golang/go/wiki/Modules#releasing-modules-v2-or-higher),
-[Go Blog](https://blog.golang.org/v2-go-modules).
-
-## Maintenance
-
-Notable files:
-
-- [.github/workflows](.github/workflows) - GitHub Actions workflows,
-- [renovate.json](renovate.json) - Renovate configuration,
-- [.vscode](.vscode) - Visual Studio Code configuration files,
-- [.golangci.yml](.golangci.yml) - golangci-lint configuration,
-- [.goreleaser.yml](.goreleaser.yml) - GoReleaser configuration,
-- [Dockerfile](Dockerfile) - Dockerfile used by GoReleaser to create a container image,
-- [Makefile](Makefile) - Make targets used for development, [CI build](.github/workflows) and [.vscode/tasks.json](.vscode/tasks.json),
-
-## FAQ
-
-### Why Visual Studio Code editor configuration
-
-Developers that use Visual Studio Code can take advantage of the editor configuration.
-While others do not have to care about it.
-Setting configs for each repo is unnecessary time consuming.
-VS Code is the most popular Go editor ([survey](https://blog.golang.org/survey2019-results))
-and it is officially [supported by the Go team](https://blog.golang.org/vscode-go).
-
-You can always remove the [.vscode](.vscode) directory if it really does not help you.
-
-### Why GitHub Actions, not any other CI server
-
-GitHub Actions is out-of-the-box if you are already using GitHub.
-[GitHub Actions for Go guide](https://github.com/mvdan/github-actions-golang) explains how to use it for Go.
-
-However, changing to any other CI server should be very simple,
-because this repository has build logic and tooling installation in [Makefile](Makefile).
-
-### How can I build on Windows
-
-Install [tdm-gcc](https://jmeubank.github.io/tdm-gcc/)
-and copy `C:\TDM-GCC-64\bin\mingw32-make.exe`
-to `C:\TDM-GCC-64\bin\make.exe`.
-Alternatively, you may install [mingw-w64](http://mingw-w64.org/doku.php)
-and copy `mingw32-make.exe` accordingly.
-
-Take a look at [this workaround](https://github.com/docker-archive/toolbox/issues/673#issuecomment-355275054),
-if you have problems using Docker in Git Bash.
-
-You can also use [WSL (Windows Subsystem for Linux)](https://docs.microsoft.com/en-us/windows/wsl/install-win10)
-or develop inside a [Remote Container](https://code.visualstudio.com/docs/remote/containers).
-However, take into consideration that then you are not going to use "bare-metal" Windows.
-
-Consider using [goyek](https://github.com/goyek/goyek)
-for creating cross-platform build pipelines in Go.
-
-### How can I customize the release
-
-Take a look at GoReleaser [docs](https://goreleaser.com/customization/)
-as well as [its repo](https://github.com/goreleaser/goreleaser/)
-how it is dogfooding its functionality.
-You can use it to add deb/rpm/snap packages, Homebrew Tap, Scoop App Manifest etc.
-
-If you are developing a library and you like handcrafted changelog and release notes,
-you are free to remove any usage of GoReleaser.
-
-## Contributing
-
-Feel free to create an issue or propose a pull request.
-
-Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+The automated tests use HTTP fixtures based on the product schemas. The
+coverage table describes implemented collection, and permissions and response
+variations still need verification against live accounts.

@@ -38,3 +38,7 @@ dist/
 # env files that usually contain secrets or local config
 .env
 .envrc
+
+# Local exporter configuration
+/arvancloud.yml
+/arvancloud-account-exporter

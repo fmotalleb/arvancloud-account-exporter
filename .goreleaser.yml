@@ -4,8 +4,15 @@ before:
   hooks:
     - go mod download
 builds:
-  - env:
+  - binary: arvancloud-account-exporter
+    env:
       - CGO_ENABLED=0
+    ldflags:
+      - >-
+        -s -w
+        -X github.com/prometheus/common/version.Version={{.Version}}
+        -X github.com/prometheus/common/version.Revision={{.Commit}}
+        -X github.com/prometheus/common/version.BuildDate={{.Date}}
     goos:
       - darwin
       - linux
@@ -19,10 +26,10 @@ archives:
           - zip
 dockers:
   - image_templates:
-    - "ghcr.io/golang-templates/seed:latest"
-    - "ghcr.io/golang-templates/seed:{{ .Major }}"
-    - "ghcr.io/golang-templates/seed:{{ .Major }}.{{ .Minor }}"
-    - "ghcr.io/golang-templates/seed:{{ .Major }}.{{ .Minor }}.{{ .Patch }}"
+    - "ghcr.io/fmotalleb/arvancloud-account-exporter:latest"
+    - "ghcr.io/fmotalleb/arvancloud-account-exporter:{{ .Major }}"
+    - "ghcr.io/fmotalleb/arvancloud-account-exporter:{{ .Major }}.{{ .Minor }}"
+    - "ghcr.io/fmotalleb/arvancloud-account-exporter:{{ .Major }}.{{ .Minor }}.{{ .Patch }}"
     build_flag_templates:
     - "--pull"
     # OCI annotations: https://github.com/opencontainers/image-spec/blob/main/annotations.md
