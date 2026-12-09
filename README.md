@@ -37,6 +37,10 @@ All ArvanCloud collectors are disabled by default. Enable collectors in each
 account's YAML or through CLI flags. A scrape with no enabled collectors
 serves exporter self-metrics and makes zero ArvanCloud API requests.
 
+The [all-collectors example](arvancloud.all-collectors.example.yml) enables every
+section for one account, including wallet monitoring. Set the key file, regions,
+and container namespaces to match that account.
+
 - The account's `collectors` map accepts product, group, and section names.
   Enabling a product or group selects its summary sections. An explicit
   section setting can override its enclosing group.

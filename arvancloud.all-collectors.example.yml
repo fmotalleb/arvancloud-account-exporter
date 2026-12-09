@@ -1,0 +1,137 @@
+accounts:
+  - name: production
+    api_key_file: /run/secrets/arvancloud-production
+    regions: [ir-thr-c2]
+    iaas_v3_regions: [ir-central1]
+    containers:
+      - zone: ir-tbz-sh1
+        namespace: production
+    collectors:
+      account.wallet: true
+
+      cdn.domains: true
+      cdn.dns: true
+      cdn.secondary_dns: true
+      cdn.plans: true
+      cdn.caching: true
+      cdn.load_balancing: true
+      cdn.page_rules: true
+      cdn.host_header_whitelist: true
+      cdn.acceleration: true
+      cdn.custom_pages: true
+      cdn.redirects: true
+      cdn.log_forwarders: true
+      cdn.metric_exporters: true
+      cdn.transport_proxy: true
+      cdn.response_transforms: true
+      cdn.troubleshooting: true
+      cdn.reports: true
+      cdn.attack_reports: true
+      cdn.aggregated_reports: true
+      cdn.security.firewall: true
+      cdn.security.waf: true
+      cdn.security.ddos: true
+      cdn.security.rate_limiting: true
+      cdn.security.account_firewall: true
+      cdn.apps: true
+      cdn.tls: true
+      cdn.health_checks: true
+      cdn.lists: true
+
+      iaas.servers: true
+      iaas.availability_zones: true
+      iaas.dedicated_servers: true
+      iaas.databases: true
+      iaas.floating_ips: true
+      iaas.images: true
+      iaas.ip_advertising: true
+      iaas.networks: true
+      iaas.ports: true
+      iaas.quota: true
+      iaas.reports: true
+      iaas.security_groups: true
+      iaas.firewalls: true
+      iaas.server_groups: true
+      iaas.plans: true
+      iaas.snapshots: true
+      iaas.ssh_keys: true
+      iaas.subnets: true
+      iaas.tags: true
+      iaas.traffic_packages: true
+      iaas.volumes: true
+      iaas.backups: true
+
+      storage.buckets: true
+      storage.access_points: true
+      storage.antivirus: true
+      storage.acceleration: true
+      storage.bucket_downloads: true
+      storage.custom_domains: true
+      storage.reports: true
+      storage.replication: true
+      storage.objects: true
+      storage.bucket_metrics: true
+      storage.migrations: true
+
+      paas.workloads: true
+      paas.autoscaling: true
+      paas.batch: true
+      paas.networking: true
+      paas.storage: true
+      paas.config: true
+      paas.quotas: true
+      paas.coordination: true
+      paas.events: true
+      paas.rbac: true
+
+      vod.channels: true
+      vod.video: true
+      vod.audio: true
+      vod.audio_tracks: true
+      vod.subtitles: true
+      vod.files: true
+      vod.profiles: true
+      vod.tags: true
+      vod.watermarks: true
+      vod.domain: true
+      vod.analytics: true
+      vod.reports: true
+
+      vads.channels: true
+      vads.campaigns: true
+      vads.ads: true
+      vads.campaign_ads: true
+      vads.transactions: true
+      vads.domain: true
+      vads.reports: true
+
+      live.streams: true
+      live.watermarks: true
+      live.domain: true
+      live.analytics: true
+      live.reports: true
+      live.metrics: true
+
+      aiaas.buckets: true
+      aiaas.datasets: true
+      aiaas.data_sources: true
+      aiaas.endpoints: true
+      aiaas.metrics: true
+      aiaas.guardrails: true
+      aiaas.knowledge_bases: true
+      aiaas.models: true
+
+      dbaas.datacenters: true
+      dbaas.instances: true
+      dbaas.clusters: true
+      dbaas.backups: true
+      dbaas.resources: true
+
+      ec.functions: true
+      ec.routes: true
+      ec.deployments: true
+      ec.reports: true
+      ec.namespace: true
+      ec.plans: true
+      ec.applications: true
+      ec.templates: true
